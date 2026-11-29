@@ -3,6 +3,7 @@ Description=Answer the TV's HDMI-CEC playback-device requests
 StartLimitIntervalSec=0
 
 [Service]
+ExecStartPre=%h/.local/share/downstairs-tv/configure-transport
 ExecStart=/usr/bin/cec-follower --adapter vc4-hdmi-0
 Restart=always
 RestartSec=5

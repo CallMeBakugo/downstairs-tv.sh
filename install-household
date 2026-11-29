@@ -1,0 +1,63 @@
+#!/bin/bash
+# Run as the Pi's desktop user after the pinned client has been installed.
+set -euo pipefail
+cd -- "$(dirname -- "$0")"
+app_dir="$HOME/.local/share/downstairs-tv"
+profile="$HOME/.config/downstairs-tv"
+units="$HOME/.config/systemd/user"
+python="$app_dir/venv/bin/python"
+package=$("$python" - <<'PY'
+from importlib.metadata import distribution
+dist = distribution("jellyfin-mpv-shim")
+if dist.version != "3.3.0":
+    raise SystemExit("Player adjustments require jellyfin-mpv-shim 3.3.0")
+print(dist.locate_file("jellyfin_mpv_shim"))
+PY
+)
+# Refuse source drift before interrupting the current player.
+patch_args=(--silent --batch --fuzz=0 -d "$package" -p1)
+if patch "${patch_args[@]}" -R --force --dry-run < player-3.3.0.patch >/dev/null; then
+    apply=false
+else
+    patch "${patch_args[@]}" --forward --dry-run < player-3.3.0.patch
+    apply=true
+fi
+if systemctl --user is-active --quiet downstairs-tv.service; then
+    systemctl --user stop downstairs-tv.service
+    trap 'systemctl --user start --no-block downstairs-tv.service' EXIT
+fi
+if "$apply"; then patch "${patch_args[@]}" --forward < player-3.3.0.patch; fi
+install -d -m 700 "$profile"
+for file in conf.json mpv.conf; do
+    [[ -f "$profile/$file" ]] || install -m 600 "$file" "$profile/$file"
+done
+"$python" - "$profile" <<'PY'
+import json, os, sys, tempfile
+from pathlib import Path
+profile = Path(sys.argv[1])
+def write(path, data):
+    if path.read_text() != data:
+        with tempfile.NamedTemporaryFile("w", dir=profile, delete=False) as f:
+            f.write(data)
+        os.replace(f.name, path)
+config = profile / "conf.json"
+settings = json.loads(config.read_text())
+defaults = json.loads(Path("conf.json").read_text())
+for key in ("kb_nav_back", "kb_menu_esc", "fullscreen", "browser_fullscreen", "hud_grab_keys", "hud_autohide"):
+    settings[key] = defaults[key]
+write(config, json.dumps(settings, indent=2) + "\n")
+mpv = profile / "mpv.conf"
+lines = mpv.read_text().splitlines()
+setting = f"input-ipc-server={profile}/player.sock"
+if any(line.strip().startswith("input-ipc-server=") and line.strip() != setting for line in lines):
+    raise SystemExit("Existing mpv IPC socket differs; resolve the input-ipc-server setting first")
+if setting not in lines:
+    write(mpv, "\n".join([*lines, setting]) + "\n")
+PY
+install -d "$HOME/.local/bin" "$units"
+install -m 755 announce-cec configure-transport household.py "$app_dir/"
+ln -sfn "$app_dir/household.py" "$HOME/.local/bin/downstairs-tv-doctor"
+install -m 644 downstairs-tv{,-cec,-household}.service "$units/"
+systemctl --user daemon-reload
+systemctl --user enable downstairs-tv-cec.service
+systemctl --user restart downstairs-tv-cec.service

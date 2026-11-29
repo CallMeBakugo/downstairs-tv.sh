@@ -1,0 +1,12 @@
+#!/bin/bash
+set -eu
+adapter=vc4-hdmi-0
+if ! cec-ctl --adapter "$adapter" | grep -q 'Supports Deck Control'; then
+    cec-ctl --adapter "$adapter" --playback --feat-deck-control --osd-name 'Downstairs TV'
+fi
+for name in /sys/class/rc/rc*/input*/name; do
+    [[ -r $name && $(cat "$name") == "$adapter" ]] || continue
+    rc=$(dirname "$(dirname "$name")")
+    exec ir-keytable --sysdev "${rc##*/}" --set-key '0x44=KEY_F14,0x46=KEY_F15,0x61=KEY_F13,0x6024=KEY_F14,0x6025=KEY_F15'
+done
+exit 1

@@ -1,6 +1,6 @@
 [Unit]
 Description=Downstairs Jellyfin player
-Wants=downstairs-tv-cec.service
+Wants=downstairs-tv-cec.service downstairs-tv-household.service
 After=downstairs-tv-cec.service
 StartLimitIntervalSec=0
 

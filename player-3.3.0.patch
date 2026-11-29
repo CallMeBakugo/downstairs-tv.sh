@@ -1,0 +1,72 @@
+--- a/player.py
++++ b/player.py
+@@ -1607,4 +1607,7 @@
+         # and docs/mpv-backends.md section 5 for why the split is here.
+         self._bind_key(settings.kb_pause, self._on_pause_key)
++        self._bind_key("F13", self.toggle_pause)
++        self._bind_key("F14", self.play_if_paused)
++        self._bind_key("F15", self.pause_if_playing)
+         # #16: `f` is mpv's own key with mpv's own meaning, so it is no
+         # longer bound here -- the fullscreen claim below takes whatever key
+@@ -1825,6 +1828,6 @@
+         if self.menu.is_menu_shown:
+             self.menu.menu_action("back")
+-        else:
+-            self._nav_back()
++        elif not self._nav_back() and self.is_playing() and not self._library_showing():
++            self.put_task(self.stop_to_browser)
+ 
+     def _on_menu_ok(self):
+--- a/mpvtk_browser/hud.py
++++ b/mpvtk_browser/hud.py
+@@ -273,7 +273,4 @@
+             b, "hud-audio", "audiotrack", _("Audio Track"), audio,
+             "set-audio", icon_size=icon_size)))
+-    subs = st.get("subtitles") or []
+-    if len(subs) > 1:  # more than just "None"
+-        out.append((None, _subtitle_picker(b, st, subs, icon_size)))
+     quality = st.get("quality") or {}
+     if quality.get("options"):
+@@ -923,5 +920,5 @@
+         "hud-seek", value=pos, min=0, max=max(1.0, dur),
+         on_video=True,   # drawn over the picture; see widgets.Slider
+-        force=True, flex=1, h=26, autofocus=True, always_adjust=True,
++        force=True, flex=1, h=26, always_adjust=True,
+         marks=([ch["time"] / dur for ch in chapters if 0 < ch["time"] < dur]
+                if dur > 0 else None),
+@@ -987,5 +984,9 @@
+     items.append((None, tbtn(
+         pp, "hud-pp", lambda: b._ctl(lambda c: c.toggle_pause()),
+-        icon_size=36, nav_gravity=not photo)))
++        icon_size=36, autofocus=True, nav_gravity=not photo)))
++    if menu_state and menu_state.get("has_media"):
++        subs = menu_state.get("subtitles") or []
++        if len(subs) > 1:
++            items.append((None, _subtitle_picker(b, menu_state, subs, picker_icon)))
+     if not photo:
+         items.append(("seek_btns", tbtn(
+--- a/mpvtk/renderer.lua
++++ b/mpvtk/renderer.lua
+@@ -2437,10 +2437,13 @@
+             -- the accent "active" outline; white stays the explicit
+             -- adjust-mode signal for ordinary sliders
+-            local ring = state.accent
++            local ring = 'ffdf54'
+             if state.nav_adjust and not node.aadj then
+                 ring = state.tok.on_surface_strong
+             end
+-            draw_rect(ass, ex - 3, ey - 3, node.w + 6, node.h + 6, {
+-                bc = ring, bw = 3, radius = 4, clip = clip,
++            draw_rect(ass, ex - 5, ey - 5, node.w + 10, node.h + 10, {
++                bc = '171717', bw = 9, radius = 6, clip = clip,
++            })
++            draw_rect(ass, ex - 4, ey - 4, node.w + 8, node.h + 8, {
++                bc = ring, bw = 6, radius = 5, clip = clip,
+             })
+         end
+@@ -6172,5 +6175,4 @@
+     -- comes up focused + in adjust mode via the autofocus slider)
+     phud_summon('key')
+-    state.pause_now()
+ end
+ 

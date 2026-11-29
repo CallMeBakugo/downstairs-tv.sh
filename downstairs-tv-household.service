@@ -1,0 +1,11 @@
+[Unit]
+Description=Downstairs TV standby and remote input
+After=downstairs-tv-cec.service
+PartOf=downstairs-tv.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/share/downstairs-tv/household.py monitor
+Restart=always
+RestartSec=3
+UMask=0077

@@ -24,7 +24,17 @@ The installer targets Pi 4 Model B and Pi 5 running **64-bit Raspberry Pi OS wit
 
 The default audio output is stereo PCM. The player targets SDR and requests hardware decoding when available. For the first playback check, try a familiar episode, enable subtitles, then stop and resume it. If you watch HDR movies on an SDR TV, try one of those too.
 
+## Using the TV remote
+
+- Use the arrows and OK to browse Movies, Shows and Continue Watching. A thick gold outline with a dark edge marks the selection.
+- During playback, OK or an arrow brings up the controls with Play/Pause selected. Right moves to the subtitle picker when the title has subtitle tracks. OK opens it. Select a language or Off. When Jellyfin offers Skip Intro/Credits, OK can also accept that prompt.
+- Back closes a picker, then the controls. From the unobstructed video it returns to the library. At Home, Back keeps Jellyfin fullscreen.
+- The Pi accepts dedicated Play, Pause and Play/Pause commands over HDMI-CEC. On the Samsung S90F used for testing, the Pi received arrows and OK. The combined Play/Pause button produced no command at the Pi. On this setup, press OK to show the controls and OK again to pause or play.
+- TV standby pauses the current stream and lets Jellyfin report its position. On wake, the playback controls stay visible while paused. Press OK on Play to continue. Jellyfin applies its own resume thresholds for a title near the beginning or end. The Pi listens for TV standby and also polls power status to catch missed messages.
+
 ## Troubleshooting
+
+Run `./downstairs-tv.sh doctor` from the checkout, or `~/.local/bin/downstairs-tv-doctor` from anywhere on the Pi. It checks the active profile’s Jellyfin server, fullscreen, the TV's CEC response, both user services and the HDMI remote input. Press an arrow and repeat the check to see the last input Linux received. The report omits account details and media URLs.
 
 Run these commands on the Pi as the desktop user, locally or over SSH.
 
@@ -48,3 +58,5 @@ Run `git pull --ff-only` in the checkout, then `bash downstairs-tv.sh`. The inst
 - `remote-setup` registers HDMI0 as a playback device and maps CEC navigation to Linux key events.
 - `downstairs-tv-cec.service` runs the CEC responder for the desktop user.
 - The labwc session starts `downstairs-tv.service`. It launches Jellyfin MPV Shim and runs `announce-cec` to announce playback and menu control to an awake TV.
+- `downstairs-tv-household.service` monitors TV power and the HDMI0 remote. It talks to mpv over a private Unix socket in the player's profile. The last remote input is kept under the user's runtime directory.
+- `install-household` applies the version-specific `player-3.3.0.patch` to the dedicated virtual environment. The patch adapts the upstream player's focus ring, playback controls and Back handling. Review it against the new source before updating the pinned dependency. [Jellyfin MPV Shim source and license](https://github.com/jellyfin/jellyfin-mpv-shim/tree/v3.3.0).

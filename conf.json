@@ -11,5 +11,7 @@
   "check_updates": false,
   "health_check_interval": 30,
   "kb_menu_esc": null,
-  "kb_nav_back": "esc"
+  "kb_nav_back": "esc",
+  "hud_grab_keys": true,
+  "hud_autohide": "paused"
 }

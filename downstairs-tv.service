@@ -1,0 +1,12 @@
+[Unit]
+Description=Downstairs Jellyfin player
+Wants=downstairs-tv-cec.service
+After=downstairs-tv-cec.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=%h/.local/share/downstairs-tv/venv/bin/jellyfin-mpv-shim --config %h/.config/downstairs-tv
+ExecStartPost=-%h/.local/share/downstairs-tv/announce-cec
+Restart=always
+RestartSec=4s
+UMask=0077

@@ -1,0 +1,11 @@
+[Unit]
+Description=Answer the TV's HDMI-CEC playback-device requests
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/bin/cec-follower --adapter vc4-hdmi-0
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

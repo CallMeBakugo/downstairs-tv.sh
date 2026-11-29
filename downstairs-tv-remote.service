@@ -1,0 +1,13 @@
+[Unit]
+Description=Enable TV remote navigation on Raspberry Pi HDMI0
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/downstairs-tv/remote-setup
+RemainAfterExit=yes
+Restart=on-failure
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

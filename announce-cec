@@ -1,0 +1,28 @@
+#!/bin/bash
+# Announce once at player startup. cec-follower handles subsequent TV input changes.
+set -eu
+export LC_ALL=C
+cec=(/usr/bin/cec-ctl --skip-info --adapter vc4-hdmi-0)
+for ((attempt=0; attempt<15; attempt++)); do
+    addr=$("${cec[@]}" --physical-address) || addr=
+    logical=$("${cec[@]}" --logical-address) || logical=
+    if [[ $addr =~ ^[0-9a-f](\.[0-9a-f]){3}$ && $addr != f.f.f.f && $logical =~ ^(4|8|11)$ ]]; then
+        power=$("${cec[@]}" --to 0 --give-device-power-status) || power=
+        if [[ $power == *'pwr-state: on ('* ]]; then
+            # When a different external player has the TV, let it keep the input.
+            reply=$("${cec[@]}" --request-active-source) || reply=
+            selected=$(sed -n 's/^[[:space:]]*phys-addr: //p' <<< "$reply")
+            if [[ -n $selected && $selected != 0.0.0.0 && $selected != "$addr" ]]; then
+                echo "Another HDMI player is active at $selected"
+                exit 0
+            fi
+            "${cec[@]}" --active-source "phys-addr=$addr"
+            "${cec[@]}" --to 0 --menu-status menu-state=activated
+            "${cec[@]}" --to 0 --report-power-status pwr-state=on
+            echo "Announced HDMI playback and remote navigation at $addr"
+            exit 0
+        fi
+    fi
+    sleep 2
+done
+echo 'TV unavailable at startup. The CEC responder will handle HDMI input selection.'

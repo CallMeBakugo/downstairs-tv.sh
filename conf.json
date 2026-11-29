@@ -1,0 +1,15 @@
+{
+  "player_name": "Downstairs TV",
+  "enable_gui": true,
+  "browser_fullscreen": true,
+  "fullscreen": true,
+  "window_controls": "never",
+  "ui_scale": 1.45,
+  "hwdec": "auto",
+  "audio_mode": "stereo",
+  "close_to_tray": false,
+  "check_updates": false,
+  "health_check_interval": 30,
+  "kb_menu_esc": null,
+  "kb_nav_back": "esc"
+}
